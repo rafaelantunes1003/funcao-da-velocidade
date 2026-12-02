@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
+#include <math.h>
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_primitives.h>
@@ -101,12 +102,21 @@ int main(void)
     }
     achar_pasta_images();
 
+    /* Abre em tela cheia sem bordas, mantendo a proporcao do jogo. */
+    al_set_new_display_flags(ALLEGRO_FULLSCREEN_WINDOW);
     ALLEGRO_DISPLAY* janela = al_create_display(LARGURA, ALTURA);
     if (!janela) {
         fprintf(stderr, "Falha ao criar a janela.\n");
         return -1;
     }
     al_set_window_title(janela, "Funcao da Velocidade");
+
+    /* Calcula a escala para adaptar a area logica 800x600 ao monitor. */
+    float escala_tela = fminf(
+        (float)al_get_display_width(janela) / LARGURA,
+        (float)al_get_display_height(janela) / ALTURA);
+    float deslocamento_x = (al_get_display_width(janela) - LARGURA * escala_tela) / 2.0f;
+    float deslocamento_y = (al_get_display_height(janela) - ALTURA * escala_tela) / 2.0f;
 
     Menu menu;
     if (!menu_inicializar(&menu, "images/capa.png")) {
@@ -162,6 +172,12 @@ int main(void)
     while (rodando) {
         ALLEGRO_EVENT evento;
         al_wait_for_event(fila, &evento);
+
+        /* Converte o mouse do monitor para as coordenadas usadas pelo jogo. */
+        if (evento.type == ALLEGRO_EVENT_MOUSE_AXES || evento.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
+            evento.mouse.x = (int)((evento.mouse.x - deslocamento_x) / escala_tela);
+            evento.mouse.y = (int)((evento.mouse.y - deslocamento_y) / escala_tela);
+        }
 
         switch (evento.type) {
         case ALLEGRO_EVENT_DISPLAY_CLOSE:
@@ -239,6 +255,11 @@ int main(void)
 
         if (redesenhar && al_is_event_queue_empty(fila)) {
             redesenhar = false;
+            ALLEGRO_TRANSFORM transformacao;
+            al_build_transform(&transformacao, deslocamento_x, deslocamento_y,
+                escala_tela, escala_tela, 0.0f);
+            al_use_transform(&transformacao);
+
             if (tela_atual == TELA_INICIAL) {
                 menu_desenhar(&menu, fonte, LARGURA, ALTURA);
             }
@@ -248,6 +269,9 @@ int main(void)
             else {
                 desenhar_tela(&jogo, texto, carro, fonte);
             }
+            ALLEGRO_TRANSFORM identidade;
+            al_identity_transform(&identidade);
+            al_use_transform(&identidade);
         }
     }
 
