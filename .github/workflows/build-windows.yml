@@ -8,6 +8,9 @@ on:
       - "funcao-da-velocidade/**"
       - ".github/workflows/build-windows.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -34,6 +37,18 @@ jobs:
           cd funcao-da-velocidade
           gcc -std=c11 -O2 -Wall src/*.c -o movimento.exe \
             $(pkg-config --cflags --libs allegro-5 allegro_image-5 allegro_primitives-5 allegro_font-5 allegro_ttf-5) -lm
+
+      - name: Update committed game executable
+        run: |
+          mkdir -p Jogo
+          cp funcao-da-velocidade/movimento.exe "Jogo/Funcao da Velocidade.exe"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Jogo/Funcao da Velocidade.exe"
+          if ! git diff --cached --quiet; then
+            git commit -m "update windows game executable"
+            git push
+          fi
 
       - name: Prepare portable package
         run: |
