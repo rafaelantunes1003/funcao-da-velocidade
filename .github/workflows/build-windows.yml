@@ -39,16 +39,18 @@ jobs:
             $(pkg-config --cflags --libs allegro-5 allegro_image-5 allegro_primitives-5 allegro_font-5 allegro_ttf-5) -lm
 
       - name: Update committed game executable
+        shell: pwsh
         run: |
-          mkdir -p Jogo
-          cp funcao-da-velocidade/movimento.exe "Jogo/Funcao da Velocidade.exe"
+          New-Item -ItemType Directory -Force -Path Jogo | Out-Null
+          Copy-Item "funcao-da-velocidade/movimento.exe" "Jogo/Funcao da Velocidade.exe" -Force
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "Jogo/Funcao da Velocidade.exe"
-          if ! git diff --cached --quiet; then
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
             git commit -m "update windows game executable"
             git push
-          fi
+          }
 
       - name: Prepare portable package
         run: |
